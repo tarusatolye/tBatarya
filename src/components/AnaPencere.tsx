@@ -161,6 +161,7 @@ export const AnaPencere: React.FC<Props> = ({ config, reload }) => {
 
   return (
     <UygulamaKabugu
+      baslik={false}
       uygulama={t(lang, "appTitle")} simge={logo} surum={info?.version ?? ""}
       onBaglanti={(u) => void openExternal(u)}
       yan={<YanMenu dil={lang} aktif={sayfa} onSec={setSayfa} ogeler={[{ id: CIHAZLAR, ad: t(lang, "tabDevices"), simge: Smartphone }]} />}
