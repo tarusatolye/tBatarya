@@ -120,6 +120,31 @@ pub fn device_icon(kind: &str, pct: Option<u8>, acik_yazi: bool, sablon: bool) -
     t.px
 }
 
+/// Ana simge: tasarlanmış pil şekli (`icons/tray-*.png`) aynen kalır, yalnız iç dolgunun genişliği düzeye göre değişir.
+pub fn level_icon(taban: &[u8], pct: u8) -> Vec<u8> {
+    // Dolgu yuvası: x 8..31, y 17..27 (şeklin iç boşluğu).
+    const X0: usize = 8;
+    const GENISLIK: usize = 23;
+    let mut px = taban.to_vec();
+    if px.len() != SIZE * SIZE * 4 {
+        return px;
+    }
+    // Renk şeklin kendi çizgisinden alınır (şablonda siyah, görev çubuğunda beyaz ya da koyu).
+    let Some(renk) = px.chunks(4).find(|p| p[3] == 255).map(|p| [p[0], p[1], p[2]]) else { return px };
+    let w = (GENISLIK * pct.min(100) as usize + 50) / 100;
+    let w = if pct > 0 { w.max(3) } else { 0 };
+    for y in 17..27 {
+        for x in X0..X0 + GENISLIK {
+            let i = (y * SIZE + x) * 4;
+            let kose = (y == 17 || y == 26) && (x == X0 || x + 1 == X0 + w);
+            let a = if x >= X0 + w { 0 } else if kose { 128 } else { 255 };
+            px[i..i + 3].copy_from_slice(&renk);
+            px[i + 3] = a;
+        }
+    }
+    px
+}
+
 // 3×5 rakam yazı tipi (özet simgesi için)
 const RAKAM: [[u8; 5]; 10] = [
     [0b111, 0b101, 0b101, 0b101, 0b111],
@@ -177,6 +202,21 @@ mod tests {
         assert!(n(10) < n(50) && n(50) < n(100));
         // şablon siyahtır
         assert!(device_icon("gamepad", Some(50), false, true).chunks(4).all(|p| p[3] == 0 || p[0] == 0));
+    }
+
+    #[test]
+    fn level_icon_changes_only_the_fill() {
+        let taban = tauri::image::Image::from_bytes(include_bytes!("../icons/tray-template.png")).unwrap();
+        let t = taban.rgba();
+        let (bos, yarim, dolu) = (level_icon(t, 0), level_icon(t, 50), level_icon(t, 100));
+        let say = |a: &[u8]| a.chunks(4).filter(|p| p[3] == 255).count();
+        assert!(say(&bos) < say(&yarim) && say(&yarim) < say(&dolu));
+        for (i, (a, b)) in t.chunks(4).zip(dolu.chunks(4)).enumerate() {
+            let (x, y) = (i % SIZE, i / SIZE);
+            if !((8..31).contains(&x) && (17..27).contains(&y)) {
+                assert_eq!(a, b, "şekil değişti: {x},{y}");
+            }
+        }
     }
 
     #[test]

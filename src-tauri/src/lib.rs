@@ -32,6 +32,8 @@ struct Store {
     devices: Vec<Device>,
     scanning: bool,
     scanned_at: Option<u64>,
+    /// Bilgisayarın kendi pili (ana simge bunu gösterir).
+    internal_percent: Option<u8>,
     last_scan: Option<Instant>,
     notified: HashSet<String>,
 }
@@ -177,7 +179,12 @@ fn scan_async(app: &AppHandle) {
     let _ = app.emit("devices-changed", ());
     let app = app.clone();
     std::thread::spawn(move || {
-        let devices = battery::scan(show_internal);
+        // Ana simge bilgisayarın pilini gösterir: listede gizlense de okunur.
+        let mut devices = battery::scan(true);
+        let internal = devices.iter().find(|d| d.kind == "computer" && d.connection == "internal").and_then(|d| d.percent);
+        if !show_internal {
+            devices.retain(|d| d.connection != "internal");
+        }
         let (alerts, lang, notify) = {
             let mut m = store.lock().unwrap();
             let threshold = m.config.settings.low_threshold;
@@ -185,6 +192,7 @@ fn scan_async(app: &AppHandle) {
             let alerts = battery::low_alerts(&devices, threshold, &mut notified);
             m.notified = notified;
             m.devices = devices;
+            m.internal_percent = internal;
             m.scanning = false;
             m.scanned_at = Some(battery::now());
             (alerts, m.config.settings.language.clone(), m.config.settings.notify_low)
@@ -229,13 +237,22 @@ fn update_tray(app: &AppHandle) {
 }
 
 fn update_tray_main(app: &AppHandle) {
-    let (devices, mode, lang) = {
+    let (devices, mode, lang, internal) = {
         let st = app.state::<AppState>();
         let m = st.store.lock().unwrap();
-        (m.devices.clone(), m.config.settings.tray_mode.clone(), m.config.settings.language.clone())
+        (m.devices.clone(), m.config.settings.tray_mode.clone(), m.config.settings.language.clone(), m.internal_percent)
     };
     if let Some(tray) = app.tray_by_id("main") {
-        let _ = tray.set_tooltip(Some("tBatarya"));
+        let tip = internal.map_or_else(|| "tBatarya".to_string(), |p| format!("tBatarya · {p}%"));
+        let _ = tray.set_tooltip(Some(tip.as_str()));
+        if let Ok(taban) = tauri::image::Image::from_bytes(tray_icon_bytes()) {
+            let rgba = internal.map_or_else(|| taban.rgba().to_vec(), |p| tray_icon::level_icon(taban.rgba(), p));
+            let img = tauri::image::Image::new_owned(rgba, taban.width(), taban.height());
+            #[cfg(target_os = "macos")]
+            let _ = tray.set_icon_templated(Some(img));
+            #[cfg(not(target_os = "macos"))]
+            let _ = tray.set_icon(Some(img));
+        }
     }
     // İstenen simgeler: (tepsi kimliği, tür, yüzde, ipucu)
     let mut want: Vec<(String, Option<(String, u8)>, String, usize)> = Vec::new(); // kimlik, (tür,yüzde), ipucu, özet sayısı
@@ -504,6 +521,7 @@ pub fn run() {
         devices: vec![],
         scanning: false,
         scanned_at: None,
+        internal_percent: None,
         last_scan: None,
         notified: HashSet::new(),
     }));
