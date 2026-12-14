@@ -11,7 +11,7 @@
   <rect x="83.5" y="89.5" width="161" height="161" rx="31" fill="none" stroke="#c8b89a" stroke-opacity="0.5"/>
   <g transform="translate(84 90) scale(0.3125)">
     <rect width="512" height="512" rx="96" fill="#16A34A"/>
-  <g transform="translate(64 64) scale(16)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m11 7-3 5h4l-3 5"/><path d="M14.856 6H16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.935"/><path d="M22 14v-4"/><path d="M5.14 18H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2.936"/></g>
+  <g transform="translate(64 64) scale(16)" color="#ffffff" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6.5" width="17" height="11" rx="3"/><path d="M22 10.5v3"/><rect x="5" y="9.5" width="6.5" height="5" rx="1" fill="currentColor" stroke="none"/></g>
 </g>
   <text x="300" y="94" font-family="'Space Mono','SFMono-Regular',Menlo,Consolas,monospace" font-size="18" fill="#c8b89a" letter-spacing="3">tarus /</text>
   <text x="296" y="168" font-family="'Space Mono','SFMono-Regular',Menlo,Consolas,monospace" font-size="62" font-weight="700" fill="#f7f5f0" letter-spacing="-2">tBatarya</text>
